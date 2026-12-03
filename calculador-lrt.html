@@ -88,15 +88,6 @@ header .aut{font-size:.73rem;opacity:.6;margin-top:3px;font-style:italic;}
 .tbl-r td.r{text-align:right;}
 .tbl-r tr:nth-child(even) td{background:var(--gris);}
 .tbl-r tr.ult td{background:#fff8e1;font-weight:700;}
-/* Panel agregar RIPTE */
-.panel-add{background:#f0f6ff;border:1px solid var(--borde);border-radius:5px;padding:12px;margin-bottom:12px;}
-.panel-add-title{font-weight:700;font-size:.83rem;color:var(--azul);margin-bottom:8px;}
-.panel-add-grid{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end;}
-@media(max-width:560px){.panel-add-grid{grid-template-columns:1fr 1fr;}}
-.panel-add label{font-size:.74rem;font-weight:600;color:var(--azul);display:block;margin-bottom:3px;}
-.panel-add input{width:100%;border:1px solid #b0c4d8;border-radius:4px;padding:6px 8px;font-size:.87rem;}
-.panel-msg{font-size:.77rem;margin-top:6px;display:none;}
-.panel-ok{display:none;margin-top:8px;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:4px;padding:8px 10px;}
 footer{text-align:center;font-size:.73rem;color:#888;padding:16px;border-top:1px solid #ddd;margin-top:6px;}
 /* Print */
 @media print{
@@ -231,21 +222,6 @@ footer{text-align:center;font-size:.73rem;color:#888;padding:16px;border-top:1px
       <button class="mc" id="btn-cerrar">×</button>
     </div>
     <div class="mbody">
-      <div class="panel-add">
-        <div class="panel-add-title">➕ Agregar nuevo mes RIPTE</div>
-        <div class="panel-add-grid">
-          <div><label>Mes / Año</label><input type="month" id="add-mes"></div>
-          <div><label>Índice RIPTE</label><input type="number" id="add-idx" step="0.01" min="0" placeholder="Ej: 195432.10"></div>
-          <div><label>Monto en $</label><input type="number" id="add-monto" step="0.01" min="0" placeholder="Ej: 1750000"></div>
-          <div><button class="bs" id="btn-agregar">Agregar</button></div>
-        </div>
-        <div class="panel-msg" id="add-msg"></div>
-        <div class="panel-ok" id="add-ok">
-          <span style="font-size:.8rem;color:#2e7d32;font-weight:600">✓ Mes agregado.</span>
-          <span style="font-size:.78rem;color:#2e7d32"> Descargá el archivo actualizado y reemplazá el anterior.</span><br><br>
-          <button class="bs" id="btn-dl" style="background:#2e7d32;font-size:.81rem">⬇ Descargar calculador-lrt.html actualizado</button>
-        </div>
-      </div>
       <table class="tbl-r">
         <thead><tr><th>Mes / Año</th><th class="r">Índice RIPTE</th><th class="r">Monto en $</th></tr></thead>
         <tbody id="tbripte"></tbody>
@@ -1836,15 +1812,6 @@ function poblarTabla(){
 
 function abrirModal(){
   poblarTabla();
-  // Sugerir mes siguiente
-  var p=ultKey().split('-').map(Number);
-  var ny=p[0],nm=p[1]+1;
-  if(nm>12){nm=1;ny++;}
-  document.getElementById('add-mes').value=ny+'-'+String(nm).padStart(2,'0');
-  document.getElementById('add-idx').value='';
-  document.getElementById('add-monto').value='';
-  document.getElementById('add-msg').style.display='none';
-  document.getElementById('add-ok').style.display='none';
   document.getElementById('modal').classList.add('open');
   document.body.style.overflow='hidden';
 }
@@ -1854,63 +1821,9 @@ function cerrarModal(){
   document.body.style.overflow='';
 }
 
-function agregarRipte(){
-  var msg=document.getElementById('add-msg');
-  var mesVal=document.getElementById('add-mes').value;
-  var idxVal=parseFloat(document.getElementById('add-idx').value);
-  var montoVal=parseFloat(document.getElementById('add-monto').value);
-
-  msg.style.display='block';
-  if(!mesVal){msg.style.color=getComputedStyle(document.documentElement).getPropertyValue('--err');msg.textContent='Ingresá el mes y año.';return;}
-  if(isNaN(idxVal)||idxVal<=0){msg.style.color='#c00';msg.textContent='El índice debe ser mayor a cero.';return;}
-  if(isNaN(montoVal)||montoVal<=0){msg.style.color='#c00';msg.textContent='El monto debe ser mayor a cero.';return;}
-
-  var p=ultKey().split('-').map(Number);
-  var ey=p[0],em=p[1]+1;if(em>12){em=1;ey++;}
-  var esperado=ey+'-'+String(em).padStart(2,'0');
-  if(mesVal!==esperado){msg.style.color='#c00';msg.textContent='El mes esperado es '+MNL[em]+' '+ey+'. No se pueden saltar meses.';return;}
-
-  var ultIdx=RI[ultKey()];
-  if(idxVal<=ultIdx){msg.style.color='#e65100';msg.textContent='El índice ('+idxVal+') es menor o igual al último registrado ('+ultIdx+'). Verificá el valor.';return;}
-
-  RI[mesVal]=idxVal;
-  RM[mesVal]=montoVal;
-  recalcRT();
-  inicBadges();
-  poblarTabla();
-  msg.style.display='none';
-  document.getElementById('add-ok').style.display='block';
-}
-
-function descargar(){
-  var html=document.documentElement.outerHTML;
-  var riStr='const RI={\n'+Object.entries(RI).map(function(e){return'"'+e[0]+'":'+e[1]+','}).join('\n')+'\n}';
-  var rmStr='const RM={\n'+Object.entries(RM).map(function(e){return'"'+e[0]+'":'+e[1]+','}).join('\n')+'\n}';
-  html=html.replace(/const RI=\{[\s\S]*?\}/,riStr);
-  var rtStr='const RT={\n'+Object.entries(RT).map(function(e){return'"'+e[0]+'":'+e[1]+','}).join('\n')+'\n}';
-  html=html.replace(/const RM=\{[\s\S]*?\}/,rmStr);
-  html=html.replace(/const RT=\{[\s\S]*?\}/,rtStr);
-  var blob=new Blob([html],{type:'text/html;charset=utf-8'});
-  var a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='calculador-lrt.html';
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 
 // ── Datos RIPTE: se leen de data/ripte.json (lo mantiene la Action); si no se puede, quedan los embebidos ──
-function recalcRT(){
-  var ks=Object.keys(RM).sort(),E=100,F=100,out={};
-  for(var i=1;i<ks.length;i++){
-    E=E*RM[ks[i]]/RM[ks[i-1]];var n=Math.max(F,E),g=n/F-1;F=n;
-    var p=ks[i].split('-'),x=parseInt(p[0])*12+parseInt(p[1])-1+3;
-    var k=Math.floor(x/12)+'-'+String(x%12+1).padStart(2,'0');
-    if(k>='1994-11')out[k]=g;
-  }
-  Object.keys(RT).forEach(function(k){delete RT[k];});
-  Object.keys(out).forEach(function(k){RT[k]=out[k];});
-}
 function cargarDatosRipte(){
   if(typeof fetch!=='function')return Promise.resolve();
   return fetch('data/ripte.json',{cache:'no-cache'}).then(function(r){
@@ -1953,8 +1866,6 @@ function init(){
     document.getElementById('res').style.display='none';
     document.getElementById('inp').style.display='block';
   });
-  document.getElementById('btn-agregar').addEventListener('click',agregarRipte);
-  document.getElementById('btn-dl').addEventListener('click',descargar);
   document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)cerrarModal();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')cerrarModal();});
 }
